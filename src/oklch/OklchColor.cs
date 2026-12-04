@@ -21,7 +21,7 @@
 
 namespace J4JSoftware.BlazorEmailBased;
 
-public partial class OklchColor
+public class OklchColor
 {
     public const double MinLightness = 0;
     public const double MaxLightness = 1;
