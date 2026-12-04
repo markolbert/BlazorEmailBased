@@ -21,48 +21,33 @@
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace J4JSoftware.BlazorEmailBased.Services;
 
 public interface IHtmlEmailTemplateService
 {
-    Task<string> GenerateEmailFromTemplate<TTemplate, TSettings>( TSettings settings )
+    Task<string> GenerateEmailAsync<TTemplate, TSettings>( TSettings settings )
         where TTemplate : class
         where TSettings : class;
 }
 
-public class HtmlEmailTemplateService : IHtmlEmailTemplateService, IDisposable
+public class HtmlEmailTemplateService(
+    IServiceScopeFactory scopeFactory,
+    ILoggerFactory loggerFactory
+)
+    : IHtmlEmailTemplateService
 {
-    private readonly IServiceProvider _serviceProvider;
-    private readonly ILoggerFactory _loggerFactory;
-    private readonly IDisposable? _changeSubscription;
-
-    public HtmlEmailTemplateService(
-        IOptionsMonitor<SiteSettings> optionsMonitor,
-        IServiceProvider serviceProvider,
-        ILoggerFactory loggerFactory
-    )
-    {
-        _serviceProvider = serviceProvider;
-        _loggerFactory = loggerFactory;
-
-        SiteSettings = optionsMonitor.CurrentValue;
-
-        _changeSubscription = optionsMonitor.OnChange( updated => { SiteSettings = updated; } );
-    }
-
-    protected SiteSettings? SiteSettings { get; private set; }
-
-    public async Task<string> GenerateEmailFromTemplate<TTemplate, TSettings>( TSettings settings )
+    public async Task<string> GenerateEmailAsync<TTemplate, TSettings>( TSettings settings )
         where TTemplate : class
         where TSettings : class
     {
         var dict = new Dictionary<string, object?>() { { "EmailProperties", settings } };
         var parameters = ParameterView.FromDictionary( dict );
 
-        await using var htmlRenderer = new HtmlRenderer( _serviceProvider, _loggerFactory );
+        await using var scope = scopeFactory.CreateAsyncScope();
+        await using var htmlRenderer = new HtmlRenderer( scope.ServiceProvider, loggerFactory );
 
         var html = await htmlRenderer.Dispatcher.InvokeAsync( async () =>
         {
@@ -71,10 +56,5 @@ public class HtmlEmailTemplateService : IHtmlEmailTemplateService, IDisposable
         } );
 
         return html;
-    }
-
-    public void Dispose()
-    {
-        _changeSubscription?.Dispose();
     }
 }
