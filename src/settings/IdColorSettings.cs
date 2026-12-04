@@ -21,9 +21,11 @@
 
 namespace J4JSoftware.BlazorEmailBased;
 
-public class IdColorSettings
+public record IdColorSettings
 {
-    public string CssGlobalsPath { get; set; } = "globals.css";
-    public string BackgroundColorCssClass { get; set; } = string.Empty;
-    public double? BackgroundColorChromaOverride { get; set; }
+    public const double ChromaTolerance = 0.0001;
+
+    public string CssGlobalsPath { get; init; } = "globals.css";
+    public string BackgroundColorCssClass { get; init; } = string.Empty;
+    public double? BackgroundColorChromaOverride { get; init; }
 }
