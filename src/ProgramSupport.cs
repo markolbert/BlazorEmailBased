@@ -49,46 +49,48 @@ public static class ProgramSupport
 
     public static WebApplicationBuilder AddServices<TUser, TDbContext>(
         this WebApplicationBuilder builder,
-        string keyPath,
-        string appName,
-        bool enableEfLogging = false
+        string settingsSectionName = "SiteSettings"
     )
         where TUser : IdentityUser<int>, IAdministrator
         where TDbContext : DbContext
     {
-        // Add this to persist keys to a special directory
-        // under linux.
-        if( RuntimeInformation.IsOSPlatform( OSPlatform.Linux ) )
+        var siteSettingsSection = builder.Configuration.GetSection(settingsSectionName);
+        var siteSettings = siteSettingsSection.Get<EmailBasedSettings>()
+         ?? throw new InvalidOperationException($"Missing configuration for {settingsSectionName}");
+
+        // Optional: keep your startup check, or use ValidateOnStart() below
+        if (!siteSettingsSection.Exists())
         {
-            builder.Services.AddDataProtection()
-                   .PersistKeysToFileSystem( new DirectoryInfo( keyPath ) )
-                   .SetApplicationName( appName );
+            throw new InvalidOperationException($"Missing configuration for {settingsSectionName}");
         }
 
-        var siteSettingsSection = builder.Configuration.GetSection( SiteSettings.SectionName );
-        builder.Services.Configure<SiteSettings>( siteSettingsSection );
-        builder.Services.AddHostedService<SiteSettingsChangeListener<TUser, TDbContext>>();
+        builder.Services.Configure<EmailBasedSettings>(siteSettingsSection);
+        builder.Services.AddSingleton<SiteSettingsService<EmailBasedSettings>>();
+        
+        // Add this to persist keys to a special directory
+        // under linux.
+        if ( RuntimeInformation.IsOSPlatform( OSPlatform.Linux ) )
+        {
+            builder.Services.AddDataProtection()
+                   .PersistKeysToFileSystem( new DirectoryInfo( siteSettings.LinuxSettings.KeyPath ) )
+                   .SetApplicationName( siteSettings.LinuxSettings.AppName );
+        }
 
         // need to do this as a two-step to get a single, shared instance
         // as both an IHostedService and injection
         builder.Services.AddSingleton<OklchServices>();
-        builder.Services.AddSingleton<IHostedService>( p => p.GetRequiredService<OklchServices>() );
 
-        var siteSettings = siteSettingsSection.Get<SiteSettings>()
-         ?? throw new InvalidOperationException( $"Missing configuration for {SiteSettings.SectionName}" );
-
-        // Add services to the container.
         builder.Services.AddRazorComponents()
                .AddInteractiveServerComponents();
 
-        builder.Services.AddScoped<IEmailService, GraphEmailService>();
-        builder.Services.AddScoped( typeof( IHtmlEmailTemplateService ), typeof( HtmlEmailTemplateService ) );
+        builder.Services.AddSingleton<IEmailService, ExchangeEmailService>();
+        builder.Services.AddSingleton<IHtmlEmailTemplateService, HtmlEmailTemplateService>();
 
         builder.Services.AddDbContextFactory<TDbContext>( options =>
         {
             options.UseSqlite( siteSettings.DefaultConnection );
 
-            if( !enableEfLogging )
+            if( !siteSettings.DevelopmentSettings.EnableEfCoreLogging )
                 return;
 
             options.LogTo( Console.WriteLine, [DbLoggerCategory.Database.Command.Name], LogLevel.Information )
@@ -97,20 +99,30 @@ public static class ProgramSupport
 
         builder.Services.AddCascadingAuthenticationState();
 
-        builder.Services.AddAuthorization( options =>
-        {
-            options.AddPolicy( AdministratorRequirement.PolicyName,
-                               policy =>
-                                   policy.RequireAuthenticatedUser()
-                                         .AddRequirements( new AdministratorRequirement() ) );
+        builder.Services.AddAuthorizationBuilder()
+               .AddPolicy(AdministratorRequirement.PolicyName,
+                          policy =>
+                              policy.RequireAuthenticatedUser()
+                                    .AddRequirements(new AdministratorRequirement()))
+               .AddPolicy(ConditionalAdminRequirement.PolicyName,
+                    p =>
+                        p.RequireAuthenticatedUser()
+                         .AddRequirements(new ConditionalAdminRequirement()));
 
-            options.AddPolicy( ConditionalAdminRequirement.PolicyName,
-                               p =>
-                                   p.RequireAuthenticatedUser()
-                                    .AddRequirements( new ConditionalAdminRequirement() ) );
-        } );
+        //builder.Services.AddAuthorization( options =>
+        //{
+        //    options.AddPolicy( AdministratorRequirement.PolicyName,
+        //                       policy =>
+        //                           policy.RequireAuthenticatedUser()
+        //                                 .AddRequirements( new AdministratorRequirement() ) );
 
-        builder.Services.AddScoped<IAuthorizationHandler, AdministratorAuthorizationHandler<TUser>>();
+        //    options.AddPolicy( ConditionalAdminRequirement.PolicyName,
+        //                       p =>
+        //                           p.RequireAuthenticatedUser()
+        //                            .AddRequirements( new ConditionalAdminRequirement() ) );
+        //} );
+
+        builder.Services.AddScoped<IAuthorizationHandler, AdministratorAuthorizationHandler<TUser, int>>();
         builder.Services.AddScoped<IAuthorizationHandler, ConditionalAdminHandler>();
 
         builder.Services.AddIdentityCore<TUser>( options => { options.SignIn.RequireConfirmedAccount = true; } )
@@ -204,7 +216,7 @@ public static class ProgramSupport
             RequestPath = "/Static"
         } );
 
-        app.UseMiddleware<MaintenanceMiddleware>();
+        app.UseMiddleware<MaintenanceMiddleware<EmailBasedSettings>>();
 
         app.UseAuthentication();
         app.UseAuthorization();
@@ -218,14 +230,9 @@ public static class ProgramSupport
         if( ctx.Request.Path.StartsWithSegments( "/_blazor" ) )
             return true;
 
-        if( string.Equals( ctx.Request.Headers[ "X-Requested-With" ],
-                           "XMLHttpRequest",
-                           StringComparison.OrdinalIgnoreCase ) )
-            return true;
-
-        if( ctx.Request.Headers.Accept.ToString().Contains( "application/json", StringComparison.OrdinalIgnoreCase ) )
-            return true;
-
-        return false;
+        return string.Equals( ctx.Request.Headers.XRequestedWith,
+                              "XMLHttpRequest",
+                              StringComparison.OrdinalIgnoreCase )
+         || ctx.Request.Headers.Accept.ToString().Contains( "application/json", StringComparison.OrdinalIgnoreCase );
     }
 }
