@@ -20,44 +20,46 @@
 #endregion
 
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
 
 namespace J4JSoftware.BlazorEmailBased.Services;
 
-public class OklchServices( IOptionsMonitor<SiteSettings> optionsMonitor, IWebHostEnvironment webHostEnv )
-    : IHostedService, IDisposable
+public class OklchServices : IDisposable
 {
+    private readonly SiteSettingsService<EmailBasedSettings> _siteSettingsService;
+    private readonly IWebHostEnvironment _webHostEnv;
     private readonly Dictionary<int, string> _idColors = [];
 
-    private IDisposable? _subscription;
     private double? _chromaOverride;
 
-    public Task StartAsync( CancellationToken cancellationToken )
+    public OklchServices(
+        SiteSettingsService<EmailBasedSettings> siteSettingsService,
+        IWebHostEnvironment webHostEnv
+        )
     {
-        var globalsPath = Path.Combine( webHostEnv.WebRootPath,
-                                        optionsMonitor.CurrentValue.IdColorSettings.CssGlobalsPath );
+        _webHostEnv = webHostEnv;
+        _siteSettingsService = siteSettingsService;
 
-        optionsMonitor.CurrentValue.OnBackgroundColorChanged( globalsPath );
+        var globalsPath = Path.Combine(_webHostEnv.WebRootPath,
+                                       _siteSettingsService.Current.IdColorSettings.CssGlobalsPath);
 
-        _chromaOverride = optionsMonitor.CurrentValue.IdColorSettings.BackgroundColorChromaOverride;
+        _siteSettingsService.Current.OnBackgroundColorChanged(globalsPath);
+        _chromaOverride = _siteSettingsService.Current.IdColorSettings.BackgroundColorChromaOverride;
 
-        _subscription = optionsMonitor.OnChange( updated =>
-        {
-            var path = Path.Combine( webHostEnv.WebRootPath, updated.IdColorSettings.CssGlobalsPath );
-            optionsMonitor.CurrentValue.OnBackgroundColorChanged( path );
-
-            _chromaOverride = updated.IdColorSettings.BackgroundColorChromaOverride;
-
-        } );
-
-        return Task.CompletedTask;
+        _siteSettingsService.Changed += SiteSettingsServiceOnChanged;
     }
 
-    public Task StopAsync( CancellationToken cancellationToken )
+    private void SiteSettingsServiceOnChanged()
     {
-        _subscription?.Dispose();
-        return Task.CompletedTask;
+        var path = Path.Combine( _webHostEnv.WebRootPath, _siteSettingsService.Current.IdColorSettings.CssGlobalsPath );
+        _siteSettingsService.Current.OnBackgroundColorChanged( path );
+
+        // ReSharper disable once RedundantCheckBeforeAssignment
+        var curChroma = _chromaOverride ?? 0.0;
+        var settingsChroma = _siteSettingsService.Current.IdColorSettings.BackgroundColorChromaOverride ?? 0.0;
+        var chromaChanged = Math.Abs( curChroma - settingsChroma ) <= IdColorSettings.ChromaTolerance;
+
+        if( chromaChanged )
+            _chromaOverride = _siteSettingsService.Current.IdColorSettings.BackgroundColorChromaOverride;
     }
 
     public bool ColorsDefined => _idColors.Count > 0;
@@ -83,7 +85,7 @@ public class OklchServices( IOptionsMonitor<SiteSettings> optionsMonitor, IWebHo
             return;
 
         var colors =
-            optionsMonitor.CurrentValue.FirstIdComplement!.GetHexRgbComplements( memberIds.Count, _chromaOverride );
+            _siteSettingsService.Current.FirstIdComplement!.GetHexRgbComplements( memberIds.Count, _chromaOverride );
 
         _idColors.Clear();
 
@@ -110,6 +112,7 @@ public class OklchServices( IOptionsMonitor<SiteSettings> optionsMonitor, IWebHo
 
     public void Dispose()
     {
-        _subscription?.Dispose();
+        GC.SuppressFinalize(this);
+        _siteSettingsService.Changed -= SiteSettingsServiceOnChanged;
     }
 }
