@@ -21,12 +21,6 @@
 
 @typeparam TItem
 
-@implements IDisposable
-
-@using Microsoft.Extensions.Options
-
-@inject IOptionsMonitor<SiteSettings> SiteSettingsMonitor
-
 @if (Items.Count > ItemsPerPage)
 {
     <div class="pagination">
@@ -60,6 +54,7 @@
 
 
 @code {
+    public const int DefaultItemsPerPage = 5;
 
     [ Parameter ]
     public List<TItem> Items { get; set; } = [];
@@ -68,38 +63,14 @@
     public int ItemsPerPage
     {
         get;
-
-        set
-        {
-            field = value;
-            _customItemsPerPage = true;
-        }
-    } = 5;
+        set => field = value <= 0 ? DefaultItemsPerPage : value;
+    } = DefaultItemsPerPage;
 
     [ Parameter ]
     public int PageNum { get; set; }
 
     [ Parameter ]
     public EventCallback<int> PageNumChanged { get; set; }
-
-    private IDisposable? _changeSubscription;
-    private bool _customItemsPerPage;
-
-    protected override void OnInitialized()
-    {
-        ItemsPerPage = SiteSettingsMonitor.CurrentValue.ItemsPerPage;
-
-        _changeSubscription = SiteSettingsMonitor.OnChange( updated =>
-        {
-            if( _customItemsPerPage )
-                return;
-
-            ItemsPerPage = updated.ItemsPerPage;
-
-            // The notification may arrive outside this component's renderer context.
-            _ = InvokeAsync( StateHasChanged );
-        } );
-    }
 
     private async Task ChangePageAsync(int delta)
     {
@@ -108,10 +79,5 @@
         await PageNumChanged.InvokeAsync( PageNum );
 
         StateHasChanged();
-    }
-
-    public void Dispose()
-    {
-        _changeSubscription?.Dispose();
     }
 }
