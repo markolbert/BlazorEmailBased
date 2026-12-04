@@ -27,22 +27,11 @@ using Microsoft.Graph.Users.Item.SendMail;
 
 namespace J4JSoftware.BlazorEmailBased.Services;
 
-public interface IEmailService
-{
-    Task SendEmailAsync(
-        string toAddress,
-        string subject,
-        string bodyHtml,
-        string fromAddress,
-        params string[] ccAddresses
-    );
-}
-
-public class GraphEmailService : IEmailService
+public class ExchangeEmailService : IEmailService
 {
     private readonly GraphServiceClient _graphClient;
 
-    public GraphEmailService( IConfiguration config )
+    public ExchangeEmailService( IConfiguration config )
     {
         // *** WARNING!!! This code should only run on the server side.
         // Do not expose your client secret in client-side Blazor code. ***
