@@ -31,11 +31,11 @@ public interface ILoginEmailSettings
     string LockOutLink { get; }
 }
 
-public class LoginEmailSettings( SiteSettings siteSettings ) : ILoginEmailSettings
+public class LoginEmailSettings( EmailBasedSettings settings ) : ILoginEmailSettings
 {
-    public string SiteName { get; } = siteSettings.SiteName;
+    public string SiteName { get; } = settings.SiteName;
     public required string Name { get; set; }
-    public string TagLine { get; } = siteSettings.TagLine;
+    public string TagLine { get; } = settings.TagLine;
     public bool AdminImpersonating { get; set; }
     public required string VerificationLink { get; set; }
     public required string LockOutLink { get; set; }
