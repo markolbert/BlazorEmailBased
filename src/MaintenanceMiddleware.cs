@@ -19,28 +19,37 @@
 // with BlazorEmailBased. If not, see <https://www.gnu.org/licenses/>.
 #endregion
 
+using J4JSoftware.BlazorEmailBased.Services;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Options;
 
 namespace J4JSoftware.BlazorEmailBased.Middleware;
 
-public class MaintenanceMiddleware : IDisposable
+public class MaintenanceMiddleware<TSettings> : IDisposable
+where TSettings: SiteSettingsBase, IMaintenanceModeSupported
 {
-    private readonly IDisposable? _changeSubscription;
+    private readonly SiteSettingsService<TSettings> _siteSettingsService;
     private readonly RequestDelegate _next;
 
     private bool _maintenanceModeEnabled;
 
     public MaintenanceMiddleware(
         RequestDelegate next,
-        IOptionsMonitor<SiteSettings> optionsMonitor
+        SiteSettingsService<TSettings> siteSettingsService
     )
     {
         _next = next;
+        _siteSettingsService = siteSettingsService;
 
-        _maintenanceModeEnabled = optionsMonitor.CurrentValue.MaintenanceModeEnabled;
+        _maintenanceModeEnabled = _siteSettingsService.Current.MaintenanceModeEnabled;
 
-        _changeSubscription = optionsMonitor.OnChange( x => { _maintenanceModeEnabled = x.MaintenanceModeEnabled; } );
+        _siteSettingsService.Changed += SiteSettingsServiceOnChanged;
+    }
+
+    private void SiteSettingsServiceOnChanged()
+    {
+        // ReSharper disable once RedundantCheckBeforeAssignment
+        if( _siteSettingsService.Current.MaintenanceModeEnabled != _maintenanceModeEnabled )
+            _maintenanceModeEnabled = _siteSettingsService.Current.MaintenanceModeEnabled;
     }
 
     public async Task InvokeAsync( HttpContext context )
@@ -55,9 +64,9 @@ public class MaintenanceMiddleware : IDisposable
             }
 
             // Allow the static maintenance page to load
-            if( context.Request.Path == "/maintenance.html" )
+            if (context.Request.Path.Equals("/Static/maintenance.html", StringComparison.OrdinalIgnoreCase))
             {
-                await _next( context );
+                await _next(context);
                 return;
             }
 
@@ -71,6 +80,7 @@ public class MaintenanceMiddleware : IDisposable
 
     public void Dispose()
     {
-        _changeSubscription?.Dispose();
+        GC.SuppressFinalize(this);
+        _siteSettingsService.Changed -= SiteSettingsServiceOnChanged;
     }
 }

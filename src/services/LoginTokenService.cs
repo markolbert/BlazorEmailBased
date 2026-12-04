@@ -23,7 +23,6 @@ using System.Text;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.Extensions.Options;
 
 namespace J4JSoftware.BlazorEmailBased.Services;
 
@@ -44,22 +43,30 @@ public class LoginTokenService<TUser> : LoginTokenService, ILoginTokenService<TU
 {
     private readonly UserManager<TUser> _userMgr;
     private readonly NavigationManager _navMgr;
-    private readonly IDisposable? _changeSubscription;
+    private readonly SiteSettingsService<EmailBasedSettings> _siteSettingsService;
 
     private int _lifetime;
 
     public LoginTokenService(
         UserManager<TUser> userMgr,
         NavigationManager navMgr,
-        IOptionsMonitor<SiteSettings> optionsMonitor
+        SiteSettingsService<EmailBasedSettings> siteSettingsService
     )
     {
         _userMgr = userMgr;
         _navMgr = navMgr;
+        _siteSettingsService = siteSettingsService;
 
-        _lifetime = optionsMonitor.CurrentValue.LoginLinkLifetimeMinutes;
+        _lifetime = _siteSettingsService.Current.LoginLinkLifetimeMinutes;
 
-        _changeSubscription = optionsMonitor.OnChange( x => { _lifetime = x.LoginLinkLifetimeMinutes; } );
+        _siteSettingsService.Changed += SiteSettingsServiceOnChanged;
+    }
+
+    private void SiteSettingsServiceOnChanged()
+    {
+        // ReSharper disable once RedundantCheckBeforeAssignment
+        if (_lifetime != _siteSettingsService.Current.LoginLinkLifetimeMinutes)
+            _lifetime = _siteSettingsService.Current.LoginLinkLifetimeMinutes;
     }
 
     public async Task<LoginTokenInfo> GetTokenInfoAsync( TUser user )
@@ -91,7 +98,8 @@ public class LoginTokenService<TUser> : LoginTokenService, ILoginTokenService<TU
 
     public void Dispose()
     {
+        GC.SuppressFinalize( this );
         _userMgr.Dispose();
-        _changeSubscription?.Dispose();
+        _siteSettingsService.Changed -= SiteSettingsServiceOnChanged;
     }
 }

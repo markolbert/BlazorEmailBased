@@ -21,29 +21,36 @@
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Options;
 
 namespace J4JSoftware.BlazorEmailBased.Services;
 
-public sealed class AdministratorAuthorizationHandler<TUser> : AuthorizationHandler<AdministratorRequirement>,
+public sealed class AdministratorAuthorizationHandler<TUser, TKey> : AuthorizationHandler<AdministratorRequirement>,
     IDisposable
-    where TUser : IdentityUser<int>, IAdministrator
+    where TUser : IdentityUser<TKey>, IAdministrator
+    where TKey : struct, IEquatable<TKey>
 {
     private readonly UserManager<TUser> _userManager;
-    private readonly IDisposable? _changeSubscription;
+    private readonly SiteSettingsService<EmailBasedSettings> _siteSettingsService;
 
     private bool _routeLoginsToAdminEmail;
 
     public AdministratorAuthorizationHandler(
         UserManager<TUser> userManager,
-        IOptionsMonitor<SiteSettings> optionsMonitor
+        SiteSettingsService<EmailBasedSettings> siteSettingsService
     )
     {
         _userManager = userManager;
+        _siteSettingsService = siteSettingsService;
 
-        _routeLoginsToAdminEmail = optionsMonitor.CurrentValue.RouteLoginsToAdminEmail;
+        _routeLoginsToAdminEmail = _siteSettingsService.Current.DevelopmentSettings.RouteLoginsToAdminEmail;
+        _siteSettingsService.Changed += SiteSettingsServiceOnChanged;
+    }
 
-        _changeSubscription = optionsMonitor.OnChange( x => { _routeLoginsToAdminEmail = x.RouteLoginsToAdminEmail; } );
+    private void SiteSettingsServiceOnChanged()
+    {
+        // ReSharper disable once RedundantCheckBeforeAssignment
+        if( _routeLoginsToAdminEmail != _siteSettingsService.Current.DevelopmentSettings.RouteLoginsToAdminEmail )
+            _routeLoginsToAdminEmail = _siteSettingsService.Current.DevelopmentSettings.RouteLoginsToAdminEmail;
     }
 
     protected override async Task HandleRequirementAsync(
@@ -63,6 +70,6 @@ public sealed class AdministratorAuthorizationHandler<TUser> : AuthorizationHand
     public void Dispose()
     {
         _userManager.Dispose();
-        _changeSubscription?.Dispose();
+        _siteSettingsService.Changed -= SiteSettingsServiceOnChanged;
     }
 }

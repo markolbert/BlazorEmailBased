@@ -20,7 +20,6 @@
 #endregion
 
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Options;
 
 namespace J4JSoftware.BlazorEmailBased.Services;
 
@@ -34,25 +33,34 @@ public class DeliveryEmailService<TUser> : IDeliveryEmailService<TUser>, IDispos
     where TUser : IdentityUser<int>
 {
     private readonly UserManager<TUser> _userMgr;
-    private readonly IDisposable? _changeSubscription;
+    private readonly SiteSettingsService<EmailBasedSettings> _siteSettingsService;
 
     private bool _routeLoginsToAdminEmail;
     private string _adminEmail;
 
     public DeliveryEmailService(
         UserManager<TUser> userMgr,
-        IOptionsMonitor<SiteSettings> optionsMonitor
+        SiteSettingsService<EmailBasedSettings> siteSettingsService
     )
     {
         _userMgr = userMgr;
-        _adminEmail = optionsMonitor.CurrentValue.PreferredAdminEmail;
-        _routeLoginsToAdminEmail = optionsMonitor.CurrentValue.RouteLoginsToAdminEmail;
+        _siteSettingsService = siteSettingsService;
 
-        _changeSubscription = optionsMonitor.OnChange( x =>
-        {
-            _routeLoginsToAdminEmail = x.RouteLoginsToAdminEmail;
-            _adminEmail = x.PreferredAdminEmail;
-        } );
+        _adminEmail = siteSettingsService.Current.SuperUserEmail;
+        _routeLoginsToAdminEmail = siteSettingsService.Current.DevelopmentSettings.RouteLoginsToAdminEmail;
+
+        _siteSettingsService.Changed += SiteSettingsServiceOnChanged;
+    }
+
+    private void SiteSettingsServiceOnChanged()
+    {
+        // ReSharper disable once RedundantCheckBeforeAssignment
+        if (_routeLoginsToAdminEmail != _siteSettingsService.Current.DevelopmentSettings.RouteLoginsToAdminEmail)
+            _routeLoginsToAdminEmail = _siteSettingsService.Current.DevelopmentSettings.RouteLoginsToAdminEmail;
+
+        // ReSharper disable once RedundantCheckBeforeAssignment
+        if (!_adminEmail.Equals(_siteSettingsService.Current.SuperUserEmail, StringComparison.OrdinalIgnoreCase))
+            _adminEmail = _siteSettingsService.Current.SuperUserEmail;
     }
 
     public async Task<string?> GetDeliveryEmailAsync( TUser enteredUser )
@@ -69,7 +77,8 @@ public class DeliveryEmailService<TUser> : IDeliveryEmailService<TUser>, IDispos
 
     public void Dispose()
     {
+        GC.SuppressFinalize( this );
         _userMgr.Dispose();
-        _changeSubscription?.Dispose();
+        _siteSettingsService.Changed -= SiteSettingsServiceOnChanged;
     }
 }

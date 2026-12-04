@@ -20,22 +20,31 @@
 #endregion
 
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.Extensions.Options;
 
 namespace J4JSoftware.BlazorEmailBased.Services;
 
 public class ConditionalAdminHandler : AuthorizationHandler<ConditionalAdminRequirement>, IDisposable
 {
-    private readonly IDisposable? _changeSubscription;
+    private readonly SiteSettingsService<EmailBasedSettings> _siteSettingsService;
+
     private bool _restrictNonAdmins;
 
     public ConditionalAdminHandler(
-        IOptionsMonitor<SiteSettings> optionsMonitor
+        SiteSettingsService<EmailBasedSettings> siteSettingsService
     )
     {
-        _restrictNonAdmins = optionsMonitor.CurrentValue.RestrictNonAdmins;
+        _siteSettingsService = siteSettingsService;
 
-        _changeSubscription = optionsMonitor.OnChange( x => { _restrictNonAdmins = x.RestrictNonAdmins; } );
+        _restrictNonAdmins = _siteSettingsService.Current.DevelopmentSettings.RestrictNonAdmins;
+
+        _siteSettingsService.Changed += SiteSettingsServiceOnChanged;
+    }
+
+    private void SiteSettingsServiceOnChanged()
+    {
+        // ReSharper disable once RedundantCheckBeforeAssignment
+        if( _restrictNonAdmins != _siteSettingsService.Current.DevelopmentSettings.RestrictNonAdmins )
+            _restrictNonAdmins = _siteSettingsService.Current.DevelopmentSettings.RestrictNonAdmins;
     }
 
     protected override Task HandleRequirementAsync(
@@ -59,6 +68,8 @@ public class ConditionalAdminHandler : AuthorizationHandler<ConditionalAdminRequ
 
     public void Dispose()
     {
-        _changeSubscription?.Dispose();
+        GC.SuppressFinalize(this);
+
+        _siteSettingsService.Changed -= SiteSettingsServiceOnChanged;
     }
 }

@@ -27,8 +27,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Options;
-using Microsoft.Graph.Models;
 using System.Security.Claims;
 using System.Text;
 
@@ -47,26 +45,34 @@ public class MapGetService<TUser, TDbContext> : MapGetService, IDisposable
     where TDbContext : DbContext
 {
     private readonly TDbContext _dbContext;
-    private readonly IDisposable? _changeSubscription;
+    private readonly SiteSettingsService<EmailBasedSettings> _siteSettingsService;
 
     private string _adminEmail;
     private bool _routeLoginsToAdminEmail;
 
     public MapGetService(
-        IOptionsMonitor<SiteSettings> optionsMonitor,
+        SiteSettingsService<EmailBasedSettings> siteSettingsService,
         IDbContextFactory<TDbContext> dbContextFactory
     )
     {
         _dbContext = dbContextFactory.CreateDbContext();
+        _siteSettingsService = siteSettingsService;
 
-        _adminEmail = optionsMonitor.CurrentValue.PreferredAdminEmail;
-        _routeLoginsToAdminEmail = optionsMonitor.CurrentValue.RouteLoginsToAdminEmail;
+        _adminEmail = _siteSettingsService.Current.SuperUserEmail;
+        _routeLoginsToAdminEmail = _siteSettingsService.Current.DevelopmentSettings.RouteLoginsToAdminEmail;
 
-        _changeSubscription = optionsMonitor.OnChange( x =>
-        {
-            _adminEmail = x.PreferredAdminEmail;
-            _routeLoginsToAdminEmail = x.RouteLoginsToAdminEmail;
-        } );
+        _siteSettingsService.Changed += SiteSettingsServiceOnChanged;
+    }
+
+    private void SiteSettingsServiceOnChanged()
+    {
+        // ReSharper disable once RedundantCheckBeforeAssignment
+        if( _routeLoginsToAdminEmail != _siteSettingsService.Current.DevelopmentSettings.RouteLoginsToAdminEmail )
+            _routeLoginsToAdminEmail = _siteSettingsService.Current.DevelopmentSettings.RouteLoginsToAdminEmail;
+
+        if( !_adminEmail.Equals( _siteSettingsService.Current.SuperUserEmail,
+                                 StringComparison.OrdinalIgnoreCase ) )
+            _adminEmail = _siteSettingsService.Current.SuperUserEmail;
     }
 
     public async Task<IResult> VerifyMagicLinkAsync(
@@ -151,7 +157,7 @@ public class MapGetService<TUser, TDbContext> : MapGetService, IDisposable
 
             var emailProps = new LockOutEmailSettings( siteName, user.UserName! );
 
-            var html = await templateService.GenerateEmailFromTemplate<LockedOutEmail, ILockOutEmailSettings>(emailProps);
+            var html = await templateService.GenerateEmailAsync<LockedOutEmail, ILockOutEmailSettings>(emailProps);
 
             await emailService.SendEmailAsync( adminEmail,
                                                $"{siteName} Locked Out",
@@ -188,11 +194,13 @@ public class MapGetService<TUser, TDbContext> : MapGetService, IDisposable
 
     public void Dispose()
     {
+        GC.SuppressFinalize( this );
+
         if( _dbContext is IDisposable dbContextDisposable )
             dbContextDisposable.Dispose();
         else
             _ = _dbContext.DisposeAsync().AsTask();
 
-        _changeSubscription?.Dispose();
+        _siteSettingsService.Changed -= SiteSettingsServiceOnChanged;
     }
 }
