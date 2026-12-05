@@ -20,6 +20,8 @@
 #endregion
 
 using System.ComponentModel.DataAnnotations;
+
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -32,7 +34,8 @@ public class LoginToken
     [ Required( ErrorMessage = "Token cannot be blank.", AllowEmptyStrings = false ) ]
     public required string Token { get; set; }
 
-    [ Required( ErrorMessage = "OriginalEmail cannot be blank.", AllowEmptyStrings = false ) ]
+    [ Required( ErrorMessage = "OriginalEmail cannot be blank.",
+                AllowEmptyStrings = false ) ]
     public required string OriginalEmail { get; set; }
 
     public required DateOnly CreatedUtc { get; set; }
@@ -47,16 +50,12 @@ public class LoginTokensConfigurator : IEntityTypeConfiguration<LoginToken>
         builder.ToTable( "LoginTokens" );
         builder.HasKey( x => x.Token );
 
-        builder.Property( x => x.Token )
-               .IsRequired();
+        builder.Property( x => x.Token ).IsRequired();
 
-        builder.Property( x => x.OriginalEmail )
-               .IsRequired();
+        builder.Property( x => x.OriginalEmail ).IsRequired();
 
-        builder.Property( x => x.CreatedUtc )
-               .IsRequired();
+        builder.Property( x => x.CreatedUtc ).IsRequired();
 
-        builder.Property( x => x.ExpiresUtc )
-               .IsRequired();
+        builder.Property( x => x.ExpiresUtc ).IsRequired();
     }
 }

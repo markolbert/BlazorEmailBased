@@ -31,7 +31,7 @@ public interface ILoginEmailSettings
     string LockOutLink { get; }
 }
 
-public class LoginEmailSettings( EmailBasedSettings settings ) : ILoginEmailSettings
+public class LoginEmailSettings( SiteSettings settings ) : ILoginEmailSettings
 {
     public string SiteName { get; } = settings.SiteName;
     public required string Name { get; set; }

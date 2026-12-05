@@ -20,6 +20,11 @@
 #endregion
 
 using System.Text;
+
+
+using J4JSoftware.BlazorSupport.Services;
+
+
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
@@ -27,7 +32,7 @@ using Microsoft.AspNetCore.WebUtilities;
 namespace J4JSoftware.BlazorEmailBased.Services;
 
 public interface ILoginTokenService<in TUser>
-    where TUser : IdentityUser<int>
+where TUser : IdentityUser<int>
 {
     Task<LoginTokenInfo> GetTokenInfoAsync( TUser user );
 }
@@ -38,19 +43,20 @@ public abstract class LoginTokenService
     public const string LockoutLinkPath = "lockout-link";
 }
 
-public class LoginTokenService<TUser> : LoginTokenService, ILoginTokenService<TUser>, IDisposable
-    where TUser : IdentityUser<int>
+public class LoginTokenService<TUser> : LoginTokenService, ILoginTokenService<TUser>,
+                                        IDisposable
+where TUser : IdentityUser<int>
 {
     private readonly UserManager<TUser> _userMgr;
     private readonly NavigationManager _navMgr;
-    private readonly SiteSettingsService<EmailBasedSettings> _siteSettingsService;
+    private readonly SiteSettingsService<SiteSettings> _siteSettingsService;
 
     private int _lifetime;
 
     public LoginTokenService(
         UserManager<TUser> userMgr,
         NavigationManager navMgr,
-        SiteSettingsService<EmailBasedSettings> siteSettingsService
+        SiteSettingsService<SiteSettings> siteSettingsService
     )
     {
         _userMgr = userMgr;
@@ -65,15 +71,15 @@ public class LoginTokenService<TUser> : LoginTokenService, ILoginTokenService<TU
     private void SiteSettingsServiceOnChanged()
     {
         // ReSharper disable once RedundantCheckBeforeAssignment
-        if (_lifetime != _siteSettingsService.Current.LoginLinkLifetimeMinutes)
+        if( _lifetime != _siteSettingsService.Current.LoginLinkLifetimeMinutes )
             _lifetime = _siteSettingsService.Current.LoginLinkLifetimeMinutes;
     }
 
     public async Task<LoginTokenInfo> GetTokenInfoAsync( TUser user )
     {
         var rawToken = await _userMgr.GenerateUserTokenAsync( user,
-                                                              PasswordlessLoginTokenProvider<TUser>.ProviderName,
-                                                              PasswordlessLoginTokenProvider<TUser>.Purpose );
+            PasswordlessLoginTokenProvider<TUser>.ProviderName,
+            PasswordlessLoginTokenProvider<TUser>.Purpose );
 
         var token = WebEncoders.Base64UrlEncode( Encoding.UTF8.GetBytes( rawToken ) );
 
@@ -87,11 +93,19 @@ public class LoginTokenService<TUser> : LoginTokenService, ILoginTokenService<TU
             OriginalEmail = user.Email!
         };
 
-        var verifyUrl = _navMgr.GetUriWithQueryParameters( $"{_navMgr.BaseUri}{VerifyMagicLinkPath}",
-                                                           new Dictionary<string, object?> { { "token", token } } );
+        var verifyUrl =
+            _navMgr.GetUriWithQueryParameters( $"{_navMgr.BaseUri}{VerifyMagicLinkPath}",
+                                               new Dictionary<string, object?>
+                                               {
+                                                   { "token", token }
+                                               } );
 
-        var lockoutUrl = _navMgr.GetUriWithQueryParameters( $"{_navMgr.BaseUri}{LockoutLinkPath}",
-                                                            new Dictionary<string, object?> { { "token", token } } );
+        var lockoutUrl =
+            _navMgr.GetUriWithQueryParameters( $"{_navMgr.BaseUri}{LockoutLinkPath}",
+                                               new Dictionary<string, object?>
+                                               {
+                                                   { "token", token }
+                                               } );
 
         return new LoginTokenInfo( loginToken, verifyUrl, lockoutUrl );
     }

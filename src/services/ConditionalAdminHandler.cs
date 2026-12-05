@@ -19,23 +19,28 @@
 // with BlazorEmailBased. If not, see <https://www.gnu.org/licenses/>.
 #endregion
 
+using J4JSoftware.BlazorSupport.Services;
+
+
 using Microsoft.AspNetCore.Authorization;
 
 namespace J4JSoftware.BlazorEmailBased.Services;
 
-public class ConditionalAdminHandler : AuthorizationHandler<ConditionalAdminRequirement>, IDisposable
+public class ConditionalAdminHandler : AuthorizationHandler<ConditionalAdminRequirement>,
+                                       IDisposable
 {
-    private readonly SiteSettingsService<EmailBasedSettings> _siteSettingsService;
+    private readonly SiteSettingsService<SiteSettings> _siteSettingsService;
 
     private bool _restrictNonAdmins;
 
     public ConditionalAdminHandler(
-        SiteSettingsService<EmailBasedSettings> siteSettingsService
+        SiteSettingsService<SiteSettings> siteSettingsService
     )
     {
         _siteSettingsService = siteSettingsService;
 
-        _restrictNonAdmins = _siteSettingsService.Current.DevelopmentSettings.RestrictNonAdmins;
+        _restrictNonAdmins =
+            _siteSettingsService.Current.DevelopmentSettings.RestrictNonAdmins;
 
         _siteSettingsService.Changed += SiteSettingsServiceOnChanged;
     }
@@ -43,8 +48,10 @@ public class ConditionalAdminHandler : AuthorizationHandler<ConditionalAdminRequ
     private void SiteSettingsServiceOnChanged()
     {
         // ReSharper disable once RedundantCheckBeforeAssignment
-        if( _restrictNonAdmins != _siteSettingsService.Current.DevelopmentSettings.RestrictNonAdmins )
-            _restrictNonAdmins = _siteSettingsService.Current.DevelopmentSettings.RestrictNonAdmins;
+        if( _restrictNonAdmins
+            != _siteSettingsService.Current.DevelopmentSettings.RestrictNonAdmins )
+            _restrictNonAdmins = _siteSettingsService.Current.DevelopmentSettings
+                                                     .RestrictNonAdmins;
     }
 
     protected override Task HandleRequirementAsync(
@@ -60,7 +67,8 @@ public class ConditionalAdminHandler : AuthorizationHandler<ConditionalAdminRequ
         }
 
         // flag on: only Administrators pass
-        if( context.User.Identity?.IsAuthenticated == true && context.User.IsInRole( "Administrator" ) )
+        if( context.User.Identity?.IsAuthenticated == true
+            && context.User.IsInRole( "Administrator" ) )
             context.Succeed( requirement );
 
         return Task.CompletedTask;
@@ -68,7 +76,7 @@ public class ConditionalAdminHandler : AuthorizationHandler<ConditionalAdminRequ
 
     public void Dispose()
     {
-        GC.SuppressFinalize(this);
+        GC.SuppressFinalize( this );
 
         _siteSettingsService.Changed -= SiteSettingsServiceOnChanged;
     }

@@ -19,35 +19,39 @@
 // with BlazorEmailBased. If not, see <https://www.gnu.org/licenses/>.
 #endregion
 
+using J4JSoftware.BlazorSupport.Services;
+
+
 using Microsoft.AspNetCore.Identity;
 
 namespace J4JSoftware.BlazorEmailBased.Services;
 
 public interface IDeliveryEmailService<in TUser>
-    where TUser : IdentityUser<int>
+where TUser : IdentityUser<int>
 {
     Task<string?> GetDeliveryEmailAsync( TUser enteredUser );
 }
 
 public class DeliveryEmailService<TUser> : IDeliveryEmailService<TUser>, IDisposable
-    where TUser : IdentityUser<int>
+where TUser : IdentityUser<int>
 {
     private readonly UserManager<TUser> _userMgr;
-    private readonly SiteSettingsService<EmailBasedSettings> _siteSettingsService;
+    private readonly SiteSettingsService<SiteSettings> _siteSettingsService;
 
     private bool _routeLoginsToAdminEmail;
     private string _adminEmail;
 
     public DeliveryEmailService(
         UserManager<TUser> userMgr,
-        SiteSettingsService<EmailBasedSettings> siteSettingsService
+        SiteSettingsService<SiteSettings> siteSettingsService
     )
     {
         _userMgr = userMgr;
         _siteSettingsService = siteSettingsService;
 
         _adminEmail = siteSettingsService.Current.SuperUserEmail;
-        _routeLoginsToAdminEmail = siteSettingsService.Current.DevelopmentSettings.RouteLoginsToAdminEmail;
+        _routeLoginsToAdminEmail = siteSettingsService.Current.DevelopmentSettings
+                                                      .RouteLoginsToAdminEmail;
 
         _siteSettingsService.Changed += SiteSettingsServiceOnChanged;
     }
@@ -55,11 +59,14 @@ public class DeliveryEmailService<TUser> : IDeliveryEmailService<TUser>, IDispos
     private void SiteSettingsServiceOnChanged()
     {
         // ReSharper disable once RedundantCheckBeforeAssignment
-        if (_routeLoginsToAdminEmail != _siteSettingsService.Current.DevelopmentSettings.RouteLoginsToAdminEmail)
-            _routeLoginsToAdminEmail = _siteSettingsService.Current.DevelopmentSettings.RouteLoginsToAdminEmail;
+        if( _routeLoginsToAdminEmail
+            != _siteSettingsService.Current.DevelopmentSettings.RouteLoginsToAdminEmail )
+            _routeLoginsToAdminEmail = _siteSettingsService.Current.DevelopmentSettings
+               .RouteLoginsToAdminEmail;
 
         // ReSharper disable once RedundantCheckBeforeAssignment
-        if (!_adminEmail.Equals(_siteSettingsService.Current.SuperUserEmail, StringComparison.OrdinalIgnoreCase))
+        if( !_adminEmail.Equals( _siteSettingsService.Current.SuperUserEmail,
+                                 StringComparison.OrdinalIgnoreCase ) )
             _adminEmail = _siteSettingsService.Current.SuperUserEmail;
     }
 

@@ -21,8 +21,13 @@
 
 using System.Runtime.InteropServices;
 using System.Text;
-using J4JSoftware.BlazorEmailBased.Middleware;
+
+
 using J4JSoftware.BlazorEmailBased.Services;
+using J4JSoftware.BlazorSupport.Middleware;
+using J4JSoftware.BlazorSupport.Services;
+
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
@@ -51,28 +56,29 @@ public static class ProgramSupport
         this WebApplicationBuilder builder,
         string settingsSectionName = "SiteSettings"
     )
-        where TUser : IdentityUser<int>, IAdministrator
-        where TDbContext : DbContext
+    where TUser : IdentityUser<int>, IAdministrator
+    where TDbContext : DbContext
     {
-        var siteSettingsSection = builder.Configuration.GetSection(settingsSectionName);
-        var siteSettings = siteSettingsSection.Get<EmailBasedSettings>()
-         ?? throw new InvalidOperationException($"Missing configuration for {settingsSectionName}");
+        var siteSettingsSection = builder.Configuration.GetSection( settingsSectionName );
+        var siteSettings = siteSettingsSection.Get<SiteSettings>()
+                           ?? throw new
+                               InvalidOperationException( $"Missing configuration for {settingsSectionName}" );
 
         // Optional: keep your startup check, or use ValidateOnStart() below
-        if (!siteSettingsSection.Exists())
-        {
-            throw new InvalidOperationException($"Missing configuration for {settingsSectionName}");
-        }
+        if( !siteSettingsSection.Exists() )
+            throw new
+                InvalidOperationException( $"Missing configuration for {settingsSectionName}" );
 
-        builder.Services.Configure<EmailBasedSettings>(siteSettingsSection);
-        builder.Services.AddSingleton<SiteSettingsService<EmailBasedSettings>>();
-        
+        builder.Services.Configure<SiteSettings>( siteSettingsSection );
+        builder.Services.AddSingleton<SiteSettingsService<SiteSettings>>();
+
         // Add this to persist keys to a special directory
         // under linux.
-        if ( RuntimeInformation.IsOSPlatform( OSPlatform.Linux ) )
+        if( RuntimeInformation.IsOSPlatform( OSPlatform.Linux ) )
         {
             builder.Services.AddDataProtection()
-                   .PersistKeysToFileSystem( new DirectoryInfo( siteSettings.LinuxSettings.KeyPath ) )
+                   .PersistKeysToFileSystem( new DirectoryInfo( siteSettings.LinuxSettings
+                                                .KeyPath ) )
                    .SetApplicationName( siteSettings.LinuxSettings.AppName );
         }
 
@@ -80,11 +86,11 @@ public static class ProgramSupport
         // as both an IHostedService and injection
         builder.Services.AddSingleton<OklchServices>();
 
-        builder.Services.AddRazorComponents()
-               .AddInteractiveServerComponents();
+        builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 
         builder.Services.AddSingleton<IEmailService, ExchangeEmailService>();
-        builder.Services.AddSingleton<IHtmlEmailTemplateService, HtmlEmailTemplateService>();
+        builder.Services
+               .AddSingleton<IHtmlEmailTemplateService, HtmlEmailTemplateService>();
 
         builder.Services.AddDbContextFactory<TDbContext>( options =>
         {
@@ -93,21 +99,22 @@ public static class ProgramSupport
             if( !siteSettings.DevelopmentSettings.EnableEfCoreLogging )
                 return;
 
-            options.LogTo( Console.WriteLine, [DbLoggerCategory.Database.Command.Name], LogLevel.Information )
+            options.LogTo( Console.WriteLine,
+                           [DbLoggerCategory.Database.Command.Name],
+                           LogLevel.Information )
                    .EnableSensitiveDataLogging();
         } );
 
         builder.Services.AddCascadingAuthenticationState();
 
         builder.Services.AddAuthorizationBuilder()
-               .AddPolicy(AdministratorRequirement.PolicyName,
-                          policy =>
-                              policy.RequireAuthenticatedUser()
-                                    .AddRequirements(new AdministratorRequirement()))
-               .AddPolicy(ConditionalAdminRequirement.PolicyName,
-                    p =>
-                        p.RequireAuthenticatedUser()
-                         .AddRequirements(new ConditionalAdminRequirement()));
+               .AddPolicy( AdministratorRequirement.PolicyName,
+                           policy =>
+                               policy.RequireAuthenticatedUser()
+                                     .AddRequirements( new AdministratorRequirement() ) )
+               .AddPolicy( ConditionalAdminRequirement.PolicyName,
+                           p => p.RequireAuthenticatedUser()
+                                 .AddRequirements( new ConditionalAdminRequirement() ) );
 
         //builder.Services.AddAuthorization( options =>
         //{
@@ -122,15 +129,23 @@ public static class ProgramSupport
         //                            .AddRequirements( new ConditionalAdminRequirement() ) );
         //} );
 
-        builder.Services.AddScoped<IAuthorizationHandler, AdministratorAuthorizationHandler<TUser, int>>();
+        builder.Services
+               .AddScoped<IAuthorizationHandler,
+                    AdministratorAuthorizationHandler<TUser, int>>();
         builder.Services.AddScoped<IAuthorizationHandler, ConditionalAdminHandler>();
 
-        builder.Services.AddIdentityCore<TUser>( options => { options.SignIn.RequireConfirmedAccount = true; } )
+        builder.Services
+               .AddIdentityCore<
+                    TUser>( options =>
+                {
+                    options.SignIn.RequireConfirmedAccount = true;
+                } )
                .AddRoles<IdentityRole<int>>()
                .AddEntityFrameworkStores<TDbContext>()
                .AddDefaultTokenProviders()
-               .AddTokenProvider<PasswordlessLoginTokenProvider<TUser>>(
-                    PasswordlessLoginTokenProvider<TUser>.ProviderName )
+               .AddTokenProvider<
+                    PasswordlessLoginTokenProvider<TUser>>( PasswordlessLoginTokenProvider
+                                                               <TUser>.ProviderName )
                .AddSignInManager();
 
         builder.Services.AddAuthentication( IdentityConstants.ApplicationScheme )
@@ -138,7 +153,8 @@ public static class ProgramSupport
 
         builder.Services.ConfigureApplicationCookie( options =>
         {
-            options.ExpireTimeSpan = TimeSpan.FromMinutes( siteSettings.LoginLinkLifetimeMinutes );
+            options.ExpireTimeSpan =
+                TimeSpan.FromMinutes( siteSettings.LoginLinkLifetimeMinutes );
             options.SlidingExpiration = true;
             options.Cookie.HttpOnly = true;
             options.Cookie.SameSite = SameSiteMode.Lax;
@@ -172,20 +188,24 @@ public static class ProgramSupport
         {
             builder.Services.Configure<ForwardedHeadersOptions>( options =>
             {
-                options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+                options.ForwardedHeaders = ForwardedHeaders.XForwardedFor
+                                           | ForwardedHeaders.XForwardedProto;
                 options.KnownIPNetworks.Clear();
                 options.KnownProxies.Clear();
             } );
         }
 
         builder.Services.AddScoped<ILoginTokenService<TUser>, LoginTokenService<TUser>>();
-        builder.Services.AddScoped<IDeliveryEmailService<TUser>, DeliveryEmailService<TUser>>();
+        builder.Services
+               .AddScoped<IDeliveryEmailService<TUser>, DeliveryEmailService<TUser>>();
         builder.Services.AddScoped<NextScheduledEvent>();
 
         return builder;
     }
 
-    public static WebApplication ConfigureWebApplication( this WebApplicationBuilder builder )
+    public static WebApplication ConfigureWebApplication(
+        this WebApplicationBuilder builder
+    )
     {
         var app = builder.Build();
 
@@ -202,7 +222,8 @@ public static class ProgramSupport
         }
 
         // DO NOT UseHttpsRedirection() on Linux behind proxy
-        if( !RuntimeInformation.IsOSPlatform( OSPlatform.Linux ) && !app.Environment.IsDevelopment() )
+        if( !RuntimeInformation.IsOSPlatform( OSPlatform.Linux )
+            && !app.Environment.IsDevelopment() )
             app.UseHttpsRedirection();
 
         // Keep MapStaticAssets for your CSS/JS frameworks
@@ -211,12 +232,14 @@ public static class ProgramSupport
         // Fall back to standard disk serving for your custom HTML pages
         app.UseStaticFiles( new StaticFileOptions
         {
-            FileProvider = new PhysicalFileProvider(
-                Path.Combine( builder.Environment.ContentRootPath, "Static" ) ),
+            FileProvider =
+                new PhysicalFileProvider( Path.Combine( builder
+                                                       .Environment.ContentRootPath,
+                                                        "Static" ) ),
             RequestPath = "/Static"
         } );
 
-        app.UseMiddleware<MaintenanceMiddleware<EmailBasedSettings>>();
+        app.UseMiddleware<MaintenanceMiddleware<SiteSettings>>();
 
         app.UseAuthentication();
         app.UseAuthorization();
@@ -233,6 +256,7 @@ public static class ProgramSupport
         return string.Equals( ctx.Request.Headers.XRequestedWith,
                               "XMLHttpRequest",
                               StringComparison.OrdinalIgnoreCase )
-         || ctx.Request.Headers.Accept.ToString().Contains( "application/json", StringComparison.OrdinalIgnoreCase );
+               || ctx.Request.Headers.Accept.ToString()
+                     .Contains( "application/json", StringComparison.OrdinalIgnoreCase );
     }
 }

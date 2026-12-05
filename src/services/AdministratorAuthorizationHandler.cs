@@ -19,38 +19,45 @@
 // with BlazorEmailBased. If not, see <https://www.gnu.org/licenses/>.
 #endregion
 
+using J4JSoftware.BlazorSupport.Services;
+
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 
 namespace J4JSoftware.BlazorEmailBased.Services;
 
-public sealed class AdministratorAuthorizationHandler<TUser, TKey> : AuthorizationHandler<AdministratorRequirement>,
-    IDisposable
-    where TUser : IdentityUser<TKey>, IAdministrator
-    where TKey : struct, IEquatable<TKey>
+public sealed class
+    AdministratorAuthorizationHandler<TUser, TKey> :
+    AuthorizationHandler<AdministratorRequirement>, IDisposable
+where TUser : IdentityUser<TKey>, IAdministrator
+where TKey : struct, IEquatable<TKey>
 {
     private readonly UserManager<TUser> _userManager;
-    private readonly SiteSettingsService<EmailBasedSettings> _siteSettingsService;
+    private readonly SiteSettingsService<SiteSettings> _siteSettingsService;
 
     private bool _routeLoginsToAdminEmail;
 
     public AdministratorAuthorizationHandler(
         UserManager<TUser> userManager,
-        SiteSettingsService<EmailBasedSettings> siteSettingsService
+        SiteSettingsService<SiteSettings> siteSettingsService
     )
     {
         _userManager = userManager;
         _siteSettingsService = siteSettingsService;
 
-        _routeLoginsToAdminEmail = _siteSettingsService.Current.DevelopmentSettings.RouteLoginsToAdminEmail;
+        _routeLoginsToAdminEmail = _siteSettingsService.Current.DevelopmentSettings
+                                                       .RouteLoginsToAdminEmail;
         _siteSettingsService.Changed += SiteSettingsServiceOnChanged;
     }
 
     private void SiteSettingsServiceOnChanged()
     {
         // ReSharper disable once RedundantCheckBeforeAssignment
-        if( _routeLoginsToAdminEmail != _siteSettingsService.Current.DevelopmentSettings.RouteLoginsToAdminEmail )
-            _routeLoginsToAdminEmail = _siteSettingsService.Current.DevelopmentSettings.RouteLoginsToAdminEmail;
+        if( _routeLoginsToAdminEmail
+            != _siteSettingsService.Current.DevelopmentSettings.RouteLoginsToAdminEmail )
+            _routeLoginsToAdminEmail = _siteSettingsService.Current.DevelopmentSettings
+               .RouteLoginsToAdminEmail;
     }
 
     protected override async Task HandleRequirementAsync(

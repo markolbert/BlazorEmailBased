@@ -19,16 +19,21 @@
 // with BlazorEmailBased. If not, see <https://www.gnu.org/licenses/>.
 #endregion
 
+using System.Security.Claims;
+using System.Text;
+
+
 using J4JSoftware.BlazorEmailBased.emails;
 using J4JSoftware.BlazorEmailBased.Emails;
 using J4JSoftware.BlazorEmailBased.Services;
+using J4JSoftware.BlazorSupport.Services;
+
+
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using System.Security.Claims;
-using System.Text;
 
 namespace J4JSoftware.BlazorEmailBased;
 
@@ -41,17 +46,17 @@ public abstract class MapGetService
 }
 
 public class MapGetService<TUser, TDbContext> : MapGetService, IDisposable
-    where TUser : IdentityUser<int>, IAdministrator
-    where TDbContext : DbContext
+where TUser : IdentityUser<int>, IAdministrator
+where TDbContext : DbContext
 {
     private readonly TDbContext _dbContext;
-    private readonly SiteSettingsService<EmailBasedSettings> _siteSettingsService;
+    private readonly SiteSettingsService<SiteSettings> _siteSettingsService;
 
     private string _adminEmail;
     private bool _routeLoginsToAdminEmail;
 
     public MapGetService(
-        SiteSettingsService<EmailBasedSettings> siteSettingsService,
+        SiteSettingsService<SiteSettings> siteSettingsService,
         IDbContextFactory<TDbContext> dbContextFactory
     )
     {
@@ -59,7 +64,8 @@ public class MapGetService<TUser, TDbContext> : MapGetService, IDisposable
         _siteSettingsService = siteSettingsService;
 
         _adminEmail = _siteSettingsService.Current.SuperUserEmail;
-        _routeLoginsToAdminEmail = _siteSettingsService.Current.DevelopmentSettings.RouteLoginsToAdminEmail;
+        _routeLoginsToAdminEmail = _siteSettingsService.Current.DevelopmentSettings
+                                                       .RouteLoginsToAdminEmail;
 
         _siteSettingsService.Changed += SiteSettingsServiceOnChanged;
     }
@@ -67,8 +73,10 @@ public class MapGetService<TUser, TDbContext> : MapGetService, IDisposable
     private void SiteSettingsServiceOnChanged()
     {
         // ReSharper disable once RedundantCheckBeforeAssignment
-        if( _routeLoginsToAdminEmail != _siteSettingsService.Current.DevelopmentSettings.RouteLoginsToAdminEmail )
-            _routeLoginsToAdminEmail = _siteSettingsService.Current.DevelopmentSettings.RouteLoginsToAdminEmail;
+        if( _routeLoginsToAdminEmail
+            != _siteSettingsService.Current.DevelopmentSettings.RouteLoginsToAdminEmail )
+            _routeLoginsToAdminEmail = _siteSettingsService.Current.DevelopmentSettings
+               .RouteLoginsToAdminEmail;
 
         if( !_adminEmail.Equals( _siteSettingsService.Current.SuperUserEmail,
                                  StringComparison.OrdinalIgnoreCase ) )
@@ -83,16 +91,18 @@ public class MapGetService<TUser, TDbContext> : MapGetService, IDisposable
     {
         var loginTokensSet = _dbContext.Set<LoginToken>();
 
-        var loginToken = await loginTokensSet
-           .FirstOrDefaultAsync( t => t.Token == token && !t.Used );
+        var loginToken =
+            await loginTokensSet.FirstOrDefaultAsync( t => t.Token == token && !t.Used );
 
-        if( loginToken == null || loginToken.ExpiresUtc < DateOnly.FromDateTime( DateTime.UtcNow ) )
+        if( loginToken == null
+            || loginToken.ExpiresUtc < DateOnly.FromDateTime( DateTime.UtcNow ) )
             return Results.Redirect( "/Static/unauthorized.html" );
 
         loginToken.Used = true;
         await _dbContext.SaveChangesAsync();
 
-        var originalUser = await GetUserAsync( loginToken.OriginalEmail, token, userManager );
+        var originalUser =
+            await GetUserAsync( loginToken.OriginalEmail, token, userManager );
 
         if( originalUser == null )
             return Results.BadRequest( "Invalid login request." );
@@ -112,13 +122,19 @@ public class MapGetService<TUser, TDbContext> : MapGetService, IDisposable
             await signInManager.SignInWithClaimsAsync( originalUser,
                                                        false,
                                                        [
-                                                           new Claim( AdminImpersonatingUserClaimType,
-                                                                      true.ToString() ),
-                                                           new Claim( AdminEmailClaimType, _adminEmail ),
-                                                           new Claim( OriginalUserNameClaimType,
-                                                                      originalUser.UserName! ),
-                                                           new Claim( OriginalUserIdClaimType,
-                                                                      originalUser.Id.ToString() )
+                                                           new
+                                                               Claim( AdminImpersonatingUserClaimType,
+                                                                   true.ToString() ),
+                                                           new Claim( AdminEmailClaimType,
+                                                               _adminEmail ),
+                                                           new
+                                                               Claim( OriginalUserNameClaimType,
+                                                                   originalUser
+                                                                      .UserName! ),
+                                                           new
+                                                               Claim( OriginalUserIdClaimType,
+                                                                   originalUser.Id
+                                                                      .ToString() )
                                                        ] );
         }
 
@@ -137,10 +153,11 @@ public class MapGetService<TUser, TDbContext> : MapGetService, IDisposable
         var dbContext = await dbContextFactory.CreateDbContextAsync();
         var loginTokensSet = dbContext.Set<LoginToken>();
 
-        var loginToken = await loginTokensSet
-           .FirstOrDefaultAsync( t => t.Token == token && !t.Used );
+        var loginToken =
+            await loginTokensSet.FirstOrDefaultAsync( t => t.Token == token && !t.Used );
 
-        if( loginToken == null || loginToken.ExpiresUtc < DateOnly.FromDateTime( DateTime.UtcNow ) )
+        if( loginToken == null
+            || loginToken.ExpiresUtc < DateOnly.FromDateTime( DateTime.UtcNow ) )
             return Results.Redirect( "/Static/unauthorized.html" );
 
         loginToken.Used = true;
@@ -157,7 +174,10 @@ public class MapGetService<TUser, TDbContext> : MapGetService, IDisposable
 
             var emailProps = new LockOutEmailSettings( siteName, user.UserName! );
 
-            var html = await templateService.GenerateEmailAsync<LockedOutEmail, ILockOutEmailSettings>(emailProps);
+            var html =
+                await templateService
+                   .GenerateEmailAsync<LockedOutEmail,
+                        ILockOutEmailSettings>( emailProps );
 
             await emailService.SendEmailAsync( adminEmail,
                                                $"{siteName} Locked Out",
@@ -174,7 +194,11 @@ public class MapGetService<TUser, TDbContext> : MapGetService, IDisposable
         return Results.Redirect( "/Static/locked-out.html" );
     }
 
-    private static async Task<TUser?> GetUserAsync( string userId, string token, UserManager<TUser> userManager )
+    private static async Task<TUser?> GetUserAsync(
+        string userId,
+        string token,
+        UserManager<TUser> userManager
+    )
     {
         var user = await userManager.FindByEmailAsync( userId );
         if( user == null ) return null;
@@ -184,8 +208,10 @@ public class MapGetService<TUser, TDbContext> : MapGetService, IDisposable
 
         // Verify token against the PasswordlessTokenProvider configuration
         var isValid = userManager.VerifyUserTokenAsync( user,
-                                                        PasswordlessLoginTokenProvider<TUser>.ProviderName,
-                                                        PasswordlessLoginTokenProvider<TUser>.Purpose,
+                                                        PasswordlessLoginTokenProvider<
+                                                            TUser>.ProviderName,
+                                                        PasswordlessLoginTokenProvider<
+                                                            TUser>.Purpose,
                                                         cleanToken )
                                  .Result;
 

@@ -27,4 +27,5 @@ public interface ILockOutEmailSettings
     public string Name { get; }
 }
 
-public record LockOutEmailSettings( string SiteName, string Name) : ILockOutEmailSettings;
+public record LockOutEmailSettings
+    ( string SiteName, string Name ) : ILockOutEmailSettings;

@@ -19,52 +19,67 @@
 // with BlazorEmailBased. If not, see <https://www.gnu.org/licenses/>.
 #endregion
 
+using J4JSoftware.BlazorSupport;
+using J4JSoftware.BlazorSupport.Services;
+
+
 using Microsoft.AspNetCore.Hosting;
 
 namespace J4JSoftware.BlazorEmailBased.Services;
 
 public class OklchServices : IDisposable
 {
-    private readonly SiteSettingsService<EmailBasedSettings> _siteSettingsService;
+    private readonly SiteSettingsService<SiteSettings> _siteSettingsService;
     private readonly IWebHostEnvironment _webHostEnv;
     private readonly Dictionary<int, string> _idColors = [];
 
     private double? _chromaOverride;
 
     public OklchServices(
-        SiteSettingsService<EmailBasedSettings> siteSettingsService,
+        SiteSettingsService<SiteSettings> siteSettingsService,
         IWebHostEnvironment webHostEnv
-        )
+    )
     {
         _webHostEnv = webHostEnv;
         _siteSettingsService = siteSettingsService;
 
-        var globalsPath = Path.Combine(_webHostEnv.WebRootPath,
-                                       _siteSettingsService.Current.IdColorSettings.CssGlobalsPath);
+        var globalsPath = Path.Combine( _webHostEnv.WebRootPath,
+                                        _siteSettingsService.Current.IdColorSettings
+                                           .CssGlobalsPath );
 
-        _siteSettingsService.Current.OnBackgroundColorChanged(globalsPath);
-        _chromaOverride = _siteSettingsService.Current.IdColorSettings.BackgroundColorChromaOverride;
+        _siteSettingsService.Current.OnBackgroundColorChanged( globalsPath );
+        _chromaOverride = _siteSettingsService.Current.IdColorSettings
+                                              .BackgroundColorChromaOverride;
 
         _siteSettingsService.Changed += SiteSettingsServiceOnChanged;
     }
 
     private void SiteSettingsServiceOnChanged()
     {
-        var path = Path.Combine( _webHostEnv.WebRootPath, _siteSettingsService.Current.IdColorSettings.CssGlobalsPath );
+        var path = Path.Combine( _webHostEnv.WebRootPath,
+                                 _siteSettingsService.Current.IdColorSettings
+                                                     .CssGlobalsPath );
         _siteSettingsService.Current.OnBackgroundColorChanged( path );
 
         // ReSharper disable once RedundantCheckBeforeAssignment
         var curChroma = _chromaOverride ?? 0.0;
-        var settingsChroma = _siteSettingsService.Current.IdColorSettings.BackgroundColorChromaOverride ?? 0.0;
-        var chromaChanged = Math.Abs( curChroma - settingsChroma ) <= IdColorSettings.ChromaTolerance;
+        var settingsChroma = _siteSettingsService.Current.IdColorSettings
+                                                 .BackgroundColorChromaOverride
+                             ?? 0.0;
+        var chromaChanged = Math.Abs( curChroma - settingsChroma )
+                            <= IdColorSettings.ChromaTolerance;
 
         if( chromaChanged )
-            _chromaOverride = _siteSettingsService.Current.IdColorSettings.BackgroundColorChromaOverride;
+            _chromaOverride = _siteSettingsService.Current.IdColorSettings
+                                                  .BackgroundColorChromaOverride;
     }
 
     public bool ColorsDefined => _idColors.Count > 0;
 
-    public void GenerateIdComplements( List<int> memberIds, bool forceRegeneration = false )
+    public void GenerateIdComplements(
+        List<int> memberIds,
+        bool forceRegeneration = false
+    )
     {
         // if we've never created complements, make sure we do
         if( _idColors.Count == 0 )
@@ -85,7 +100,8 @@ public class OklchServices : IDisposable
             return;
 
         var colors =
-            _siteSettingsService.Current.FirstIdComplement!.GetHexRgbComplements( memberIds.Count, _chromaOverride );
+            _siteSettingsService.Current.FirstIdComplement!
+                                .GetHexRgbComplements( memberIds.Count, _chromaOverride );
 
         _idColors.Clear();
 
@@ -112,7 +128,7 @@ public class OklchServices : IDisposable
 
     public void Dispose()
     {
-        GC.SuppressFinalize(this);
+        GC.SuppressFinalize( this );
         _siteSettingsService.Changed -= SiteSettingsServiceOnChanged;
     }
 }

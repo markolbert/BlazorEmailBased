@@ -9,6 +9,13 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+	  <Compile Remove="gen-blazor\**" />
+	  <Content Remove="gen-blazor\**" />
+	  <EmbeddedResource Remove="gen-blazor\**" />
+	  <None Remove="gen-blazor\**" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<FrameworkReference Include="Microsoft.AspNetCore.App" />
 	</ItemGroup>
 
@@ -25,7 +32,10 @@
 			<PrivateAssets>all</PrivateAssets>
 		</PackageReference>
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.14" />
-		<PackageReference Include="Microsoft.Graph" Version="6.10.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <ProjectReference Include="..\..\BlazorSupport\src\BlazorSupport.csproj" />
 	</ItemGroup>
 
 </Project>

@@ -20,11 +20,14 @@
 #endregion
 
 using System.Text.RegularExpressions;
-using J4JSoftware.BlazorEmailBased.Services;
+
+
+using J4JSoftware.BlazorSupport;
+using J4JSoftware.BlazorSupport.Services;
 
 namespace J4JSoftware.BlazorEmailBased;
 
-public record EmailBasedSettings : SiteSettingsBase, IMaintenanceModeSupported
+public record SiteSettings : SiteSettingsBase, IMaintenanceModeSupported
 {
     public const int DefaultItemsPerPage = 5;
     public const int DefaultLoginLinkLifetimeMinutes = 15;
@@ -37,7 +40,7 @@ public record EmailBasedSettings : SiteSettingsBase, IMaintenanceModeSupported
     public int ItemsPerPage
     {
         get;
-        set => field = value <=0 ? DefaultItemsPerPage  : value;
+        set => field = value <= 0 ? DefaultItemsPerPage : value;
     }
 
     public required string EmailServiceName { get; init; }
@@ -56,34 +59,35 @@ public record EmailBasedSettings : SiteSettingsBase, IMaintenanceModeSupported
         set => field = value < 1 ? DefaultLoginLinkLifetimeMinutes : value;
     }
 
-    public required EmailBasedDevelopmentSettings DevelopmentSettings { get; init; }
-    public EmailBasedLinuxSettings LinuxSettings { get; init; } = null!;
+    public required DevelopmentSettings DevelopmentSettings { get; init; }
+    public LinuxSettings LinuxSettings { get; init; } = null!;
 
     public RouteEmailsToAdmin GetAdminImpersonation()
     {
-        if (!DevelopmentSettings.RouteLoginsToAdminEmail)
+        if( !DevelopmentSettings.RouteLoginsToAdminEmail )
             return RouteEmailsToAdmin.Offline;
 
-        return string.IsNullOrWhiteSpace(SuperUserEmail)
+        return string.IsNullOrWhiteSpace( SuperUserEmail )
             ? RouteEmailsToAdmin.AdminEmailUndefined
             : RouteEmailsToAdmin.Online;
     }
 
-    public void OnBackgroundColorChanged(string globalsPath)
+    public void OnBackgroundColorChanged( string globalsPath )
     {
         try
         {
-            var css = File.ReadAllText(globalsPath);
+            var css = File.ReadAllText( globalsPath );
 
-            var match = Regex.Match(css, @$"{IdColorSettings.BackgroundColorCssClass}:\s*([^;]+);");
-            BackgroundColor = match.Groups[1].Value.Trim();
+            var match = Regex.Match( css,
+                                     @$"{IdColorSettings.BackgroundColorCssClass}:\s*([^;]+);" );
+            BackgroundColor = match.Groups[ 1 ].Value.Trim();
         }
         catch
         {
             BackgroundColor = "#FFFFFF";
         }
 
-        var lchBackground = OkLchColorExtensions.TextToOklchColor(BackgroundColor);
+        var lchBackground = OkLchColorExtensions.TextToOklchColor( BackgroundColor );
 
         FirstIdComplement = lchBackground.ToSafeComplement();
     }
