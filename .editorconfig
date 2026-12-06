@@ -22,8 +22,6 @@ resharper_indent_type_constraints = false
 resharper_keep_existing_linebreaks = false
 resharper_outdent_binary_ops = false
 resharper_special_else_if_treatment = true
-resharper_wrap_before_lambda_and_anonymous_function_declaration_lpar = true
-resharper_wrap_before_primary_constructor_declaration_lpar = true
 
 [*.cs]
 dotnet_style_namespace_match_folder = false
