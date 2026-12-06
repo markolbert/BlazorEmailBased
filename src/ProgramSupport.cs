@@ -131,7 +131,7 @@ public static class ProgramSupport
 
         builder.Services
                .AddScoped<IAuthorizationHandler,
-                    AdministratorAuthorizationHandler<TUser, int>>();
+                    AdministratorAuthorizationHandler<TUser>>();
         builder.Services.AddScoped<IAuthorizationHandler, ConditionalAdminHandler>();
 
         builder.Services
