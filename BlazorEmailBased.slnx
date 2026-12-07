@@ -8,14 +8,7 @@
     <File Path="docs/background.md" />
     <File Path="docs/dedication.md" />
   </Folder>
-  <Folder Name="/externals/docs/api/">
-    <File Path="docs/api/calendar-args.md" />
-    <File Path="docs/api/calendar-css.md" />
-    <File Path="docs/api/calendar-day.md" />
-    <File Path="docs/api/calendar.md" />
-    <File Path="docs/api/day-state.md" />
-    <File Path="docs/api/dow-clicked-args.md" />
-  </Folder>
+  <Folder Name="/externals/docs/api/" />
   <Folder Name="/externals/docs/lessons-learned/">
     <File Path="docs/lessons-learned/using-ai.md" />
   </Folder>

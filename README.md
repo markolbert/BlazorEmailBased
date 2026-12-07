@@ -19,5 +19,4 @@ Blazor apps...but I've only tested and used them in Blazor server apps.
 
 - Lessons Learned
   - [On the Use of AI](docs/lessons-learned/using-ai.md)
-- API
-  - [Calendar Component](docs/api/calendar.md)
+
