@@ -116,19 +116,6 @@ public static class ProgramSupport
                            p => p.RequireAuthenticatedUser()
                                  .AddRequirements( new ConditionalAdminRequirement() ) );
 
-        //builder.Services.AddAuthorization( options =>
-        //{
-        //    options.AddPolicy( AdministratorRequirement.PolicyName,
-        //                       policy =>
-        //                           policy.RequireAuthenticatedUser()
-        //                                 .AddRequirements( new AdministratorRequirement() ) );
-
-        //    options.AddPolicy( ConditionalAdminRequirement.PolicyName,
-        //                       p =>
-        //                           p.RequireAuthenticatedUser()
-        //                            .AddRequirements( new ConditionalAdminRequirement() ) );
-        //} );
-
         builder.Services
                .AddScoped<IAuthorizationHandler,
                     AdministratorAuthorizationHandler<TUser>>();
@@ -203,11 +190,14 @@ public static class ProgramSupport
         return builder;
     }
 
-    public static WebApplication ConfigureWebApplication(
+    public static async Task<WebApplication> ConfigureWebApplication(
         this WebApplicationBuilder builder
     )
     {
         var app = builder.Build();
+
+        // configures stuff that doesn't change while the app is running
+        await app.InitializeBlazorEmailBasedAsync();
 
         // using a reverse proxy on debian trixie obviates the
         // need to have asp.net handle https redirection

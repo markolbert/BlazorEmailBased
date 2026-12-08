@@ -1,0 +1,118 @@
+﻿@inherits LayoutComponentBase
+@using J4JSoftware.BlazorEmailBased.Services
+@using J4JSoftware.BlazorSupport.Services
+@implements IDisposable
+@inject IEmailBasedAppConfig AppConfig
+@inject NextScheduledEvent NextEvent
+@inject SiteSettingsService<SiteSettings> Settings
+@inject OklchServices OklchServices
+
+<div class="wrapper">
+
+    <header class="main-header">
+        <h1>@AppConfig.SiteTitle</h1>
+    </header>
+
+    <div class="content-area">
+        <main class="main-content">
+            <CascadingValue Value="SiteSettings">
+                @Body
+            </CascadingValue>
+        </main>
+
+        <AuthorizeView>
+            @* ReSharper disable once UnusedParameter.Local *@
+            <Authorized Context="userContext ">
+                <aside class="sidebar">
+                    <section>
+                        @NextEventFragment
+                        @SideBarFragment
+                    </section>
+
+                    <AuthorizeView Policy="Administrator">
+                        @* ReSharper disable once UnusedParameter.Local *@
+                        <Authorized Context="adminContext ">
+                            <section>
+                                @SideBarAdminFragment
+                            </section>
+                        </Authorized>
+                    </AuthorizeView>
+                </aside>
+            </Authorized>
+        </AuthorizeView>
+    </div>
+
+    <footer class="main-footer">
+        <div class="my-table" style="border-spacing: 0 3px;">
+            <div class="table-row-uncolored">
+                <div class="table-cell" style="display: flex; justify-content: center;">
+                    @AppConfig.Copyright
+                </div>
+            </div>
+
+            @if (!string.IsNullOrEmpty(_userName))
+            {
+                <div class="table-row-uncolored">
+                    <div class="table-cell" style="display: flex; justify-content: center;">
+                        Logged in as @_userName
+                    </div>
+                </div>
+            }
+
+            <div class="table-row-uncolored">
+                @{
+                    var impersonation = SiteSettings?.GetAdminImpersonation();
+
+                    if (impersonation != RouteEmailsToAdmin.Offline)
+                    {
+                        <div class="table-cell warning-block" style="margin-top: 15px;">
+                            @* ReSharper disable once SwitchStatementHandlesSomeKnownEnumValuesWithDefault *@
+                            @switch (impersonation)
+                            {
+                                case RouteEmailsToAdmin.Offline:
+                                    <text>&nbsp;</text>
+
+                                    break;
+
+                                case RouteEmailsToAdmin.Online:
+                                    <text>
+                                        Admin email routing to <strong>@SiteSettings?.SuperUserEmail</strong>
+                                        is <strong>enabled</strong>.
+                                    </text>
+
+                                    break;
+
+                                case RouteEmailsToAdmin.NoAdminEmailsDefined:
+                                    <text>
+                                        Admin email routing is <strong>disabled</strong> because
+                                        no admin emails are defined.
+                                    </text>
+
+                                    break;
+
+                                case RouteEmailsToAdmin.AdminEmailUndefined:
+                                    <text>
+                                        Admin email routing is <strong>disabled</strong> because
+                                        the preferred admin email is <strong>undefined</strong>
+                                    </text>
+
+                                    break;
+
+                                case RouteEmailsToAdmin.AdminEmailNotFound:
+                                    <text>
+                                        Admin email routing is <strong>disabled</strong> because
+                                        <strong>@( string.IsNullOrEmpty( SiteSettings?.SuperUserEmail ) ? "[undefined email]" : SiteSettings?.SuperUserEmail )</strong>
+                                        is <strong>not an administrator</strong>
+                                    </text>
+
+                                    break;
+                            }
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+
+    </footer>
+
+</div>
