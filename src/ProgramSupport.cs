@@ -86,7 +86,11 @@ public static class ProgramSupport
         // as both an IHostedService and injection
         builder.Services.AddSingleton<OklchServices>();
 
-        builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+        builder.Services.AddRazorComponents()
+               .AddInteractiveServerComponents();
+
+        // to support serving "static" 
+        builder.Services.AddOutputCache();
 
         builder.Services.AddSingleton<IEmailService, ExchangeEmailService>();
         builder.Services
@@ -216,25 +220,31 @@ public static class ProgramSupport
             && !app.Environment.IsDevelopment() )
             app.UseHttpsRedirection();
 
-        // Keep MapStaticAssets for your CSS/JS frameworks
-        app.MapStaticAssets();
-
-        // Fall back to standard disk serving for your custom HTML pages
-        app.UseStaticFiles( new StaticFileOptions
+        // 1. Static files on disk (/Static) short-circuit early without needing routing
+        app.UseStaticFiles(new StaticFileOptions
         {
             FileProvider =
-                new PhysicalFileProvider( Path.Combine( builder
-                                                       .Environment.ContentRootPath,
-                                                        "Static" ) ),
+                new PhysicalFileProvider(Path.Combine(builder.Environment.ContentRootPath, "Static")),
             RequestPath = "/Static"
-        } );
+        });
 
+        // 2. Match routes BEFORE OutputCache, MapStaticAssets, and MaintenanceMiddleware
+        app.UseRouting();
+
+        // 3. Output caching runs after routing so [OutputCache] metadata on endpoints is visible
+        app.UseOutputCache();
+
+        // 4. Register static asset endpoints (CSS/JS frameworks)
+        app.MapStaticAssets();
+
+        // 5. Maintenance mode check (now sees matched endpoints from UseRouting)
         app.UseMiddleware<MaintenanceMiddleware<SiteSettings>>();
 
+        // 6. Auth & antiforgery
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseAntiforgery();
-
+        
         return app;
     }
 

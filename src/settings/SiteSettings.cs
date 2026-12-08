@@ -48,6 +48,7 @@ public record SiteSettings : SiteSettingsBase, IMaintenanceModeSupported
     public required string SuperUserEmail { get; init; }
 
     public bool MaintenanceModeEnabled { get; init; }
+    public string MaintenanceLink { get; init; } = "/Maintenance";
 
     public IdColorSettings IdColorSettings { get; set; } = null!;
     public string BackgroundColor { get; private set; } = "#FFFFFF";
