@@ -195,7 +195,8 @@ public static class ProgramSupport
     }
 
     public static async Task<WebApplication> ConfigureWebApplication(
-        this WebApplicationBuilder builder
+        this WebApplicationBuilder builder,
+        string maintenanceLink = "/Maintenance"
     )
     {
         var app = builder.Build();
@@ -238,7 +239,7 @@ public static class ProgramSupport
         app.MapStaticAssets();
 
         // 5. Maintenance mode check (now sees matched endpoints from UseRouting)
-        app.UseMiddleware<MaintenanceMiddleware<SiteSettings>>();
+        app.UseMiddleware<MaintenanceMiddleware<SiteSettings>>(maintenanceLink);
 
         // 6. Auth & antiforgery
         app.UseAuthentication();
