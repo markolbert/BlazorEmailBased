@@ -120,7 +120,7 @@ public class OklchServices : IDisposable
         get
         {
             if( _idColors.TryGetValue( id, out var hexRgb ) )
-                return inclHash ? hexRgb : hexRgb[ 1.. ];
+                return inclHash ? $"#{hexRgb}" : hexRgb;
 
             return "#000000";
         }
