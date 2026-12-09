@@ -34,7 +34,7 @@ public class AdministratorAuthorizationHandler<TUser>(
 where TUser : IdentityUser<int>, IAdministrator
 {
     private bool _routeLoginsToAdmin = siteSettingsService.Current.DevelopmentSettings
-                                                          .RouteLoginsToAdminEmail;
+                                                          .RouteLoginsToSuperUserEmail;
 
     protected override void SiteSettingsServiceOnChanged()
     {
@@ -42,9 +42,9 @@ where TUser : IdentityUser<int>, IAdministrator
 
         // ReSharper disable once RedundantCheckBeforeAssignment
         if( _routeLoginsToAdmin
-            != SiteSettingsService.Current.DevelopmentSettings.RouteLoginsToAdminEmail )
+            != SiteSettingsService.Current.DevelopmentSettings.RouteLoginsToSuperUserEmail )
             _routeLoginsToAdmin = SiteSettingsService.Current.DevelopmentSettings
-                                                     .RouteLoginsToAdminEmail;
+                                                     .RouteLoginsToSuperUserEmail;
     }
 
     protected override bool MeetsAdministratorRequirement( TUser member ) =>

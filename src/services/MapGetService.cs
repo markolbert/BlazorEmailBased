@@ -65,7 +65,7 @@ where TDbContext : DbContext
 
         _adminEmail = _siteSettingsService.Current.SuperUserEmail;
         _routeLoginsToAdminEmail = _siteSettingsService.Current.DevelopmentSettings
-                                                       .RouteLoginsToAdminEmail;
+                                                       .RouteLoginsToSuperUserEmail;
 
         _siteSettingsService.Changed += SiteSettingsServiceOnChanged;
     }
@@ -74,9 +74,9 @@ where TDbContext : DbContext
     {
         // ReSharper disable once RedundantCheckBeforeAssignment
         if( _routeLoginsToAdminEmail
-            != _siteSettingsService.Current.DevelopmentSettings.RouteLoginsToAdminEmail )
+            != _siteSettingsService.Current.DevelopmentSettings.RouteLoginsToSuperUserEmail )
             _routeLoginsToAdminEmail = _siteSettingsService.Current.DevelopmentSettings
-               .RouteLoginsToAdminEmail;
+               .RouteLoginsToSuperUserEmail;
 
         if( !_adminEmail.Equals( _siteSettingsService.Current.SuperUserEmail,
                                  StringComparison.OrdinalIgnoreCase ) )

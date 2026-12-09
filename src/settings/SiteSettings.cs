@@ -65,7 +65,7 @@ public record SiteSettings : SiteSettingsBase, IMaintenanceModeSupported
 
     public RouteEmailsToAdmin GetAdminImpersonation()
     {
-        if( !DevelopmentSettings.RouteLoginsToAdminEmail )
+        if( !DevelopmentSettings.RouteLoginsToSuperUserEmail )
             return RouteEmailsToAdmin.Offline;
 
         return string.IsNullOrWhiteSpace( SuperUserEmail )

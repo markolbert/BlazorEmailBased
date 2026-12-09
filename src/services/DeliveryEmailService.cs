@@ -38,8 +38,8 @@ where TUser : IdentityUser<int>
     private readonly UserManager<TUser> _userMgr;
     private readonly SiteSettingsService<SiteSettings> _siteSettingsService;
 
-    private bool _routeLoginsToAdminEmail;
-    private string _adminEmail;
+    private bool _routeLoginsToSuperUser;
+    private string _superUserEmail;
 
     public DeliveryEmailService(
         UserManager<TUser> userMgr,
@@ -49,9 +49,9 @@ where TUser : IdentityUser<int>
         _userMgr = userMgr;
         _siteSettingsService = siteSettingsService;
 
-        _adminEmail = siteSettingsService.Current.SuperUserEmail;
-        _routeLoginsToAdminEmail = siteSettingsService.Current.DevelopmentSettings
-                                                      .RouteLoginsToAdminEmail;
+        _superUserEmail = siteSettingsService.Current.SuperUserEmail;
+        _routeLoginsToSuperUser = siteSettingsService.Current.DevelopmentSettings
+                                                      .RouteLoginsToSuperUserEmail;
 
         _siteSettingsService.Changed += SiteSettingsServiceOnChanged;
     }
@@ -59,23 +59,23 @@ where TUser : IdentityUser<int>
     private void SiteSettingsServiceOnChanged()
     {
         // ReSharper disable once RedundantCheckBeforeAssignment
-        if( _routeLoginsToAdminEmail
-            != _siteSettingsService.Current.DevelopmentSettings.RouteLoginsToAdminEmail )
-            _routeLoginsToAdminEmail = _siteSettingsService.Current.DevelopmentSettings
-               .RouteLoginsToAdminEmail;
+        if( _routeLoginsToSuperUser
+            != _siteSettingsService.Current.DevelopmentSettings.RouteLoginsToSuperUserEmail )
+            _routeLoginsToSuperUser = _siteSettingsService.Current.DevelopmentSettings
+               .RouteLoginsToSuperUserEmail;
 
         // ReSharper disable once RedundantCheckBeforeAssignment
-        if( !_adminEmail.Equals( _siteSettingsService.Current.SuperUserEmail,
+        if( !_superUserEmail.Equals( _siteSettingsService.Current.SuperUserEmail,
                                  StringComparison.OrdinalIgnoreCase ) )
-            _adminEmail = _siteSettingsService.Current.SuperUserEmail;
+            _superUserEmail = _siteSettingsService.Current.SuperUserEmail;
     }
 
     public async Task<string?> GetDeliveryEmailAsync( TUser enteredUser )
     {
-        if( !_routeLoginsToAdminEmail || string.IsNullOrEmpty( _adminEmail ) )
+        if( !_routeLoginsToSuperUser || string.IsNullOrEmpty( _superUserEmail ) )
             return enteredUser.Email;
 
-        var retVal = await _userMgr.FindByEmailAsync( _adminEmail );
+        var retVal = await _userMgr.FindByEmailAsync( _superUserEmail );
 
         return retVal != null && await _userMgr.IsInRoleAsync( retVal, "Administrator" )
             ? retVal.Email

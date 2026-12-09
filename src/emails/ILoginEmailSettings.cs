@@ -26,7 +26,7 @@ public interface ILoginEmailSettings
     string SiteName { get; }
     string Name { get; }
     string TagLine { get; }
-    bool AdminImpersonating { get; }
+    bool SuperUserImpersonating { get; }
     string VerificationLink { get; }
     string LockOutLink { get; }
 }
@@ -36,7 +36,7 @@ public class LoginEmailSettings( SiteSettings settings ) : ILoginEmailSettings
     public string SiteName { get; } = settings.SiteName;
     public required string Name { get; set; }
     public string TagLine { get; } = settings.TagLine;
-    public bool AdminImpersonating { get; set; }
+    public bool SuperUserImpersonating { get; set; }
     public required string VerificationLink { get; set; }
     public required string LockOutLink { get; set; }
 }
