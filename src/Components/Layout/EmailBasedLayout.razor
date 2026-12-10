@@ -40,27 +40,30 @@
                 @Body
             </CascadingValue>
         </main>
+        
+        @if( !SiteSettings!.MaintenanceModeEnabled )
+        {
+            <AuthorizeView>
+                @* ReSharper disable once UnusedParameter.Local *@
+                <Authorized Context="userContext ">
+                    <aside class="sidebar">
+                        <section>
+                            @NextEventFragment
+                            @SideBarFragment
+                        </section>
 
-        <AuthorizeView>
-            @* ReSharper disable once UnusedParameter.Local *@
-            <Authorized Context="userContext ">
-                <aside class="sidebar">
-                    <section>
-                        @NextEventFragment
-                        @SideBarFragment
-                    </section>
-
-                    <AuthorizeView Policy="Administrator">
-                        @* ReSharper disable once UnusedParameter.Local *@
-                        <Authorized Context="adminContext ">
-                            <section>
-                                @SideBarAdminFragment
-                            </section>
-                        </Authorized>
-                    </AuthorizeView>
-                </aside>
-            </Authorized>
-        </AuthorizeView>
+                        <AuthorizeView Policy="Administrator">
+                            @* ReSharper disable once UnusedParameter.Local *@
+                            <Authorized Context="adminContext ">
+                                <section>
+                                    @SideBarAdminFragment
+                                </section>
+                            </Authorized>
+                        </AuthorizeView>
+                    </aside>
+                </Authorized>
+            </AuthorizeView>
+        }
     </div>
 
     <footer class="main-footer">
