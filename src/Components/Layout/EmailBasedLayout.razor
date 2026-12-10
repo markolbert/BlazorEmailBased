@@ -66,7 +66,7 @@
     <footer class="main-footer">
         <div class="my-table" style="border-spacing: 0 3px;">
             <div class="table-row-uncolored">
-                <div class="table-cell" style="display: flex; justify-content: center;">
+                <div class="table-cell" style="text-align: center;">
                     @AppConfig.Copyright
                 </div>
             </div>
@@ -74,8 +74,26 @@
             @if (!string.IsNullOrEmpty(_userName))
             {
                 <div class="table-row-uncolored">
-                    <div class="table-cell" style="display: flex; justify-content: center;">
+                    <div class="table-cell" style="text-align: center;">
                         Logged in as @_userName
+                    </div>
+                </div>
+            }
+            
+            @if( SiteSettings!.DevelopmentSettings.ForceLoginEmail )
+            {
+                <div class="table-row-uncolored">
+                    <div class="table-cell" style="text-align: center;">
+                        Prior authentication ignored
+                    </div>
+                </div>
+            }
+
+            @if (SiteSettings!.DevelopmentSettings.RestrictNonAdmins)
+            {
+                <div class="table-row-uncolored">
+                    <div class="table-cell" style="text-align: center;">
+                        Access blocked for non-administrative users
                     </div>
                 </div>
             }
@@ -86,7 +104,7 @@
 
                     if (impersonation != RouteEmailsToAdmin.Offline)
                     {
-                        <div class="table-cell warning-block" style="margin-top: 15px;">
+                        <div class="table-cell warning-block" style="text-align: center;">
                             @* ReSharper disable once SwitchStatementHandlesSomeKnownEnumValuesWithDefault *@
                             @switch (impersonation)
                             {
@@ -96,35 +114,22 @@
                                     break;
 
                                 case RouteEmailsToAdmin.Online:
-                                    <text>
-                                        Admin email routing to <strong>@SiteSettings?.SuperUserEmail</strong>
-                                        is <strong>enabled</strong>.
-                                    </text>
+                                    <text>Admin email routing to <strong>@SiteSettings?.SuperUserEmail</strong> is <strong>enabled</strong>.</text>
 
                                     break;
 
                                 case RouteEmailsToAdmin.NoAdminEmailsDefined:
-                                    <text>
-                                        Admin email routing is <strong>disabled</strong> because
-                                        no admin emails are defined.
-                                    </text>
+                                    <text>Admin email routing is <strong>disabled</strong> because no admin emails are defined.</text>
 
                                     break;
 
                                 case RouteEmailsToAdmin.AdminEmailUndefined:
-                                    <text>
-                                        Admin email routing is <strong>disabled</strong> because
-                                        the preferred admin email is <strong>undefined</strong>
-                                    </text>
+                                    <text>Admin email routing is <strong>disabled</strong> because the preferred admin email is <strong>undefined</strong></text>
 
                                     break;
 
                                 case RouteEmailsToAdmin.AdminEmailNotFound:
-                                    <text>
-                                        Admin email routing is <strong>disabled</strong> because
-                                        <strong>@( string.IsNullOrEmpty( SiteSettings?.SuperUserEmail ) ? "[undefined email]" : SiteSettings?.SuperUserEmail )</strong>
-                                        is <strong>not an administrator</strong>
-                                    </text>
+                                    <text>Admin email routing is <strong>disabled</strong> because <strong>@( string.IsNullOrEmpty( SiteSettings?.SuperUserEmail ) ? "[undefined email]" : SiteSettings?.SuperUserEmail )</strong> is <strong>not an administrator</strong></text>
 
                                     break;
                             }
