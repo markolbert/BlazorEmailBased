@@ -54,7 +54,8 @@ public static class ProgramSupport
 
     public static WebApplicationBuilder AddServices<TUser, TDbContext>(
         this WebApplicationBuilder builder,
-        string settingsSectionName = "SiteSettings"
+        string settingsSectionName = "SiteSettings",
+        string unauthorizedRedirectPath = "/Unauthorized"
     )
     where TUser : IdentityUser<int>, IAdministrator
     where TDbContext : DbContext
@@ -151,7 +152,7 @@ public static class ProgramSupport
             options.Cookie.SameSite = SameSiteMode.Lax;
             options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             options.LoginPath = "/";
-            options.AccessDeniedPath = "/Static/unauthorized.html";
+            options.AccessDeniedPath = unauthorizedRedirectPath;
 
             options.Events.OnRedirectToLogin = ctx =>
             {
